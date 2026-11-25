@@ -4,7 +4,7 @@
 {
   "slug": "x", "accent": "#6E8BFF",
   "look": "podcast",                           // which preset the plan used (see direction.md)
-  "captions": true, "captionStyle": "mix",     // "mix" (default) | "stack" (podcast: lead-in / big accent key / tail) | "pill" | "serif" | "word" | "clean"
+  "captions": true, "captionStyle": "mix",     // "mix" (default) | "stack" (podcast: lead-in / big accent key / tail) | "pill" | "serif" | "word" | "clean"  (samples: references/captions.md)
   "captionKeys": ["1500", "винить"],           // mix: words that must carry the accent (optional)
   "captionBehind": true,                       // mix: false = no caption word behind the person
   "platform": "all",                           // safe zone: "reels" | "tiktok" | "shorts" | "all" (union, default)

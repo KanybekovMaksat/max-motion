@@ -11,6 +11,7 @@ On first use it installs what's missing — Homebrew `ffmpeg` + `whisper-cpp`, n
 Read before directing an edit:
 - [references/direction.md](references/direction.md) — how to pick the look, captions, colours and motion for the goal and content. **Always.**
 - [references/effects.md](references/effects.md) — every effect and its fields.
+- [references/captions.md](references/captions.md) — the six caption styles with samples, which one for which goal, how to add a new one from a reference reel.
 - [references/style.md](references/style.md) — what makes the reference style work.
 
 ## Workflow
