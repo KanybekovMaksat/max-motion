@@ -13,7 +13,8 @@ import type { Edit, Head, Word } from "./types";
 
 type Role = "plain" | "serif" | "caps";
 type Enter = "blur" | "rise" | "type" | "pop";
-export type Cap = { words: Word[]; key: number; role: Role; enter: Enter; behind: boolean; stack: boolean; s: number; e: number };
+// strong = the key word earns a highlight on its own: a number, a word from captionKeys, or a long word (7+ letters)
+export type Cap = { words: Word[]; key: number; strong: boolean; role: Role; enter: Enter; behind: boolean; stack: boolean; s: number; e: number };
 
 const clean = (w: string) => w.replace(/[.,!?…:;«»"“”()]+/g, "");
 // glyph width per em, to fit a word into the line (Cyrillic is a bit wider than Latin), and the
@@ -48,11 +49,13 @@ export function captionPlan(words: Word[], edit: Edit): Cap[] {
     const s = ph[0].s;
     const e = all[i + 1]?.[0].s ?? ph[ph.length - 1].e + 0.6;
     const busy = edit.fx.some((f) => BUSY.has(f.type) && f.at < e && f.at + f.dur > s);
-    const behind = edit.captionBehind !== false && key >= 0 && role !== "plain" && ph.length >= 2 && clean(ph[key].w).length >= 5 && !busy && since >= 2;
+    const behind = edit.captionStyle !== "stack" && edit.captionBehind !== false && key >= 0 && role !== "plain" && ph.length >= 2 && clean(ph[key].w).length >= 5 && !busy && since >= 2;
     since = behind ? 0 : since + 1;
+    const kw = key >= 0 ? clean(ph[key].w).toLowerCase() : "";
     return {
       words: ph,
       key,
+      strong: key >= 0 && (/\d/.test(kw) || keys.includes(kw) || kw.length >= 7),
       role,
       enter: (["blur", "rise", "type"] as const)[i % 3],
       behind,
@@ -202,6 +205,117 @@ export const CaptionBack: React.FC<{ plan: Cap[]; accent: string; head: (frame: 
             </span>
           );
         })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ── STACK CAPTIONS: the phrase builds up as a tight stack over the chest (reference: @dandasakami
+//    expert reels). Words before the key word in small white sans, the key word big in the accent
+//    (condensed caps or heavy lowercase), words after it small again, tucked under its right end.
+//    Lines overlap a little; small words drift in out of a blur, the key word lands from big and
+//    blurry into focus, turning from white to the accent. Stays inside the caption band.
+const KEY_EM = { caps: 0.5, bold: 0.62 };
+const KEY_MAX = 150;
+const SMALL_MAX = 66;
+
+export const StackCaptions: React.FC<{ plan: Cap[]; accent: string }> = ({ plan, accent }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const S = useSafe();
+  const t = frame / fps;
+  const c = active(plan, t);
+  if (!c) return null;
+  const width = (1080 - S.left - S.right - 40) * 0.94;
+  const out = clamp01(((c.e - 0.04 - t) * fps) / 5);
+  const keyRole = c.role === "caps" ? "caps" : "bold";
+  // a weak key word (short, not listed) isn't blown up: the phrase stays one plain line
+  const k = c.strong ? c.key : -1;
+  const pre = k < 0 ? c.words : c.words.slice(0, k);
+  const key = k < 0 ? [] : [c.words[k]];
+  const post = k < 0 ? [] : c.words.slice(k + 1);
+  const small = (ws: Word[]) => ws.map((w) => ({ chars: clean(w.w).length, em: 0.54, max: k < 0 ? 74 : SMALL_MAX }));
+  const groups = [small(pre), key.map((w) => ({ chars: clean(w.w).length, em: KEY_EM[keyRole], max: KEY_MAX })), small(post)];
+  const { sizes } = fitCaption(groups, width, CAPTION_H);
+  const ks = sizes[1][0] ?? 0;
+  const smallWord = (w: Word, i: number, size: number) => {
+    const p = pop(frame, fps, Math.round((w.s - 0.06) * fps), 15, 200);
+    return (
+      <span
+        key={i}
+        style={{
+          fontFamily: SANS,
+          fontWeight: 500,
+          fontSize: size,
+          letterSpacing: -size * 0.035,
+          color: "#fff",
+          lineHeight: 1,
+          whiteSpace: "nowrap",
+          display: "inline-block",
+          textShadow: "0 2px 12px rgba(0,0,0,.4)",
+          opacity: clamp01(p * 1.4),
+          filter: `blur(${(1 - clamp01(p)) * 10}px)`,
+          transform: `translateY(${(1 - p) * 16}px)`,
+        }}
+      >
+        {clean(w.w)}
+      </span>
+    );
+  };
+  const line = (ws: Word[], j: number, style: React.CSSProperties) =>
+    ws.length ? (
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 12, position: "relative", ...style }}>{ws.map((w, n) => smallWord(w, n, sizes[j][n]))}</div>
+    ) : null;
+  let keyEl: React.ReactNode = null;
+  if (key.length) {
+    const w = key[0];
+    const p = pop(frame, fps, Math.round((w.s - 0.08) * fps), 13, 170);
+    const tone = clamp01((p - 0.35) / 0.5);
+    keyEl = (
+      <div
+        style={{
+          fontFamily: keyRole === "caps" ? COND : SANS,
+          fontWeight: keyRole === "caps" ? 700 : 800,
+          fontSize: ks,
+          letterSpacing: keyRole === "caps" ? -ks * 0.01 : -ks * 0.05,
+          textTransform: keyRole === "caps" ? "uppercase" : "none",
+          lineHeight: 0.95,
+          whiteSpace: "nowrap",
+          // white → accent while it comes into focus
+          color: `color-mix(in srgb, ${accent} ${Math.round(tone * 100)}%, #ffffff)`,
+          textShadow: "0 4px 26px rgba(0,0,0,.3)",
+          opacity: clamp01(p * 1.6),
+          filter: `blur(${(1 - clamp01(p)) * 18}px)`,
+          transform: `scale(${1.45 - 0.45 * p})`,
+          transformOrigin: "50% 60%",
+        }}
+      >
+        {clean(w.w)}
+      </div>
+    );
+  }
+  return (
+    <AbsoluteFill>
+      <div
+        style={{
+          position: "absolute",
+          left: S.left + 20,
+          right: S.right + 20,
+          bottom: S.bottom + CAPTION_LIFT,
+          display: "flex",
+          justifyContent: "center",
+          opacity: out,
+          filter: out < 1 ? `blur(${(1 - out) * 10}px)` : undefined,
+          transform: `scale(${0.96 + 0.04 * out})`,
+        }}
+      >
+        <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
+          {/* the lead-in sits a little right of centre and dips into the key word's cap height */}
+          {line(pre, 0, { alignSelf: key.length ? "flex-end" : "center", marginRight: key.length ? ks * 0.18 : 0, marginBottom: key.length ? -ks * 0.16 : 0, zIndex: 2 })}
+          {keyEl}
+          {/* the tail hangs under the key word's right end */}
+          {line(post, 2, { alignSelf: "flex-end", marginTop: -ks * 0.1, marginRight: -ks * 0.05, zIndex: 2 })}
+        </div>
       </div>
     </AbsoluteFill>
   );

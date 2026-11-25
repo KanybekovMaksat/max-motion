@@ -93,7 +93,9 @@ export type Edit = {
   // clean = one readable line on a soft strip, the spoken word underlined (teaching, parents)
   // mix   = small sans phrase + key word in serif italic or caps, words blur in / rise / pop / type,
   //         every ~3rd key word goes behind the person (default)
-  captionStyle?: "mix" | "pill" | "serif" | "word" | "clean";
+  // stack = the phrase builds a tight stack over the chest: small white lead-in, the key word big in
+  //         the accent landing from a blur, small tail under its right end (podcast / expert default)
+  captionStyle?: "mix" | "stack" | "pill" | "serif" | "word" | "clean";
   // mix: words that must carry the accent (otherwise numbers, then the longest word)
   captionKeys?: string[];
   // mix: false keeps every caption in front of the person

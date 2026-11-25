@@ -37,7 +37,7 @@ export function keyWords(words, gap = 1.1, strict = true) {
 const r2 = (n) => Math.round(n * 100) / 100;
 const bare = (w) => w.replace(/[.,!?…:;«»"]+/g, "");
 
-export function planEdit({ slug, words, duration, images = [], icons = ["instagram", "tiktok", "youtube", "telegram"], look = "sell", accent, logo, platform = "all" }) {
+export function planEdit({ slug, words, duration, images = [], icons = ["instagram", "tiktok", "youtube", "telegram"], look = "sell", accent, logo, titleBg, platform = "all" }) {
   const L = LOOKS[look] ?? LOOKS.sell;
   // filler-heavy speech gives too few beats; then any 4+ letter word may carry an effect
   let keys = keyWords(words, L.gap);
@@ -98,7 +98,7 @@ export function planEdit({ slug, words, duration, images = [], icons = ["instagr
     } else if (kind === "title") {
       // перебивка: the speaker drops out for one beat, a whip leads into it
       fx.push({ type: "whip", at: r2(Math.max(0, at - 0.08)), dur: 0.2 });
-      fx.push({ type: "title", at, dur: r2(Math.min(dur, 1.0)), text: word, ...(kicker ? { kicker } : {}), ...(logo ? { logo } : {}) });
+      fx.push({ type: "title", at, dur: r2(Math.min(dur, 1.0)), text: word, ...(kicker ? { kicker } : {}), ...(logo ? { logo } : {}), ...(titleBg ? { bg: titleBg } : {}) });
       titles++;
     } else if (kind === "ribbon") {
       fx.push({ type: "ribbon", at, dur });
@@ -158,10 +158,11 @@ function main() {
   const images = fs.existsSync(adir) ? fs.readdirSync(adir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort().map((f) => `assets/${f}`) : [];
   const look = flag("--look", null) ?? pickLook(flag("--goal", ""));
   if (!LOOKS[look]) throw new Error(`unknown look "${look}" — ${Object.keys(LOOKS).join(", ")}`);
-  // the user's brand, saved once in <workspace>/public/brand.json: { "accent": "#hex", "logo": "assets/logo.svg" }
+  // the user's brand, saved once in <workspace>/public/brand.json:
+  // { "accent": "#hex", "logo": "assets/logo.svg", "titleBg": "<css background of title cards>" }
   const bfile = path.join(ROOT, "public", "brand.json");
   const brand = fs.existsSync(bfile) ? JSON.parse(fs.readFileSync(bfile, "utf8")) : {};
-  const edit = planEdit({ slug, words, duration: meta.duration, images, look, accent: flag("--accent", brand.accent), logo: flag("--logo", brand.logo), platform: flag("--platform", "all") });
+  const edit = planEdit({ slug, words, duration: meta.duration, images, look, accent: flag("--accent", brand.accent), logo: flag("--logo", brand.logo), titleBg: brand.titleBg, platform: flag("--platform", "all") });
   if (!["reels", "tiktok", "shorts", "all"].includes(edit.platform)) throw new Error(`unknown platform "${edit.platform}" — reels, tiktok, shorts or all`);
   fs.writeFileSync(file, JSON.stringify(edit, null, 2));
   console.log(`edit.json: look "${look}" (${LOOKS[look].label}), ${edit.fx.length} effects`);

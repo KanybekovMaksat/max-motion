@@ -3,7 +3,7 @@ import { AbsoluteFill, CalculateMetadataFunction, OffthreadVideo, Sequence, stat
 import { SANS } from "./fonts";
 import { Backlight, Behind, Broll, Card, Film, Grain, Halo, Orbit, Pop, Quote, Rays, Ribbon, Search, Sticker, stickerSpot, type Spot } from "./fx";
 import { Chart, Chat, Checklist, CleanCaptions, Counter, Particles, Progress, SerifCaptions, Title, WordCaptions } from "./fx2";
-import { CaptionBack, MixCaptions, captionPlan } from "./captions";
+import { CaptionBack, MixCaptions, StackCaptions, captionPlan } from "./captions";
 import { Music, Sounds, voiceGain, type SfxIndex } from "./sound";
 import { SafeOverlay, SafeProvider, useKeepOut, useSafe, zoneOf, type Platform } from "./safe";
 import { envelope, pop } from "./time";
@@ -197,6 +197,7 @@ const Captions: React.FC<{ words: Word[]; accent: string }> = ({ words, accent }
 
 const CaptionLayer: React.FC<{ style: NonNullable<Edit["captionStyle"]>; words: Word[]; accent: string; plan: ReturnType<typeof captionPlan> }> = ({ style, words, accent, plan }) => {
   if (style === "mix") return <MixCaptions plan={plan} accent={accent} />;
+  if (style === "stack") return <StackCaptions plan={plan} accent={accent} />;
   if (style === "serif") return <SerifCaptions words={words} />;
   if (style === "word") return <WordCaptions words={words} accent={accent} />;
   if (style === "clean") return <CleanCaptions words={words} accent={accent} />;

@@ -36,7 +36,7 @@ export const LOOKS = {
   podcast: {
     label: "Подкаст / эксперт",
     accent: "#6E8BFF",
-    captionStyle: "mix",
+    captionStyle: "stack",
     behindFont: "cond",
     grade: { contrast: 1.1, saturate: 0.95, brightness: 0.96, vignette: 0.6, room: { dim: 0.4, desat: 0.5, blur: 5 } },
     gap: 1.6,
