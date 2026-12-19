@@ -183,3 +183,12 @@ test("every icon the speech can name exists in icon-paths.json", async () => {
   assert.ok(named.length > 50);
   assert.deepEqual(named.filter((n) => !icons[n]), []);
 });
+
+test("brand outro: logo end card only when the brand asks for it and has a logo", () => {
+  const words = [{ w: "Привет", s: 0.2, e: 0.6 }, { w: "это", s: 0.7, e: 0.9 }, { w: "Codify", s: 1.0, e: 1.5 }];
+  const base = { slug: "t", words, duration: 2, look: "sell", logo: "assets/codify-logo-white.svg" };
+  assert.deepEqual(planEdit({ ...base, outro: { dur: 2.8 } }).outro, { logo: "assets/codify-logo-white.svg", dur: 2.8 });
+  assert.equal(planEdit({ ...base, outro: true }).outro.dur, 2.8);
+  assert.equal(planEdit({ ...base, outro: false }).outro, undefined);
+  assert.equal(planEdit({ ...base, logo: undefined, outro: true }).outro, undefined);
+});

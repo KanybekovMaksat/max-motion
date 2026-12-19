@@ -4,3 +4,5 @@ engine/public/sfx/
 sfx-pack/
 sounds/pack/
 sounds/CATALOG.md
+sounds/CATALOG-full.md
+sounds/pack/*.part/

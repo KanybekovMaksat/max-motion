@@ -3,7 +3,7 @@ import { AbsoluteFill, Img, OffthreadVideo, interpolate, random, staticFile, use
 import { COND, SANS, SERIF } from "./fonts";
 import { AppIcon } from "./icons";
 import ICONS from "./icon-paths.json";
-import { useKeepOut, useSafe, useSlot } from "./safe";
+import { useKeepOut, useSafe, useSlot, useTextFloor } from "./safe";
 import { clamp01, ease, envelope, pop } from "./time";
 import type { Face, Fx, Head, StickerPos } from "./types";
 
@@ -194,26 +194,37 @@ export type Spot = { x: number; y: number; kx: number };
 type Box = { top: number; left: number; right: number };
 // where a sticker goes: the asked-for spot unless it covers the face (in any shot of its life — a cut may
 // move the face) or a sticker already on screen; then the mirrored spot, the top corners, the low ones,
-// else the least bad. `faceAt` takes the sticker's local frame.
-export function stickerSpot(fx: Extract<Fx, { type: "sticker" }>, faceAt: (f: number) => Face, len: number, S: Box, floor: number, taken: (Spot & { size: number })[] = []): Spot {
+// else the least bad. `faceAt` takes the sticker's local frame. `avoid` = other boxes to keep off
+// (the `eye` caption line on screen during the sticker), weighed like the face.
+export function stickerSpot(
+  fx: Extract<Fx, { type: "sticker" }>, faceAt: (f: number) => Face, len: number, S: Box, floor: number,
+  taken: (Spot & { size: number })[] = [], avoid: { l: number; r: number; t: number; b: number }[] = [],
+): Spot {
   const size = fx.size ?? 280;
   const c = faceAt(0);
   const seen = [0, Math.floor(len / 2), len - 1].map(faceAt);
   const overlap = (x: number, y: number, l: number, r: number, t: number, b: number) =>
     Math.max(0, Math.min(x + size * 0.42, r) - Math.max(x - size * 0.42, l)) * Math.max(0, Math.min(y + size * 0.42, b) - Math.max(y - size * 0.42, t));
-  const place = (p: StickerPos) => {
+  // lift: the same spot raised so the sticker ends above the caption line
+  const lineTop = avoid.length ? Math.min(...avoid.map((a) => a.t)) : Infinity;
+  const place = (p: StickerPos, lift = false) => {
     const [kx, ky] = STICKER_AT[p];
     const x = Math.min(1080 - S.right - size / 2, Math.max(S.left + size / 2, c.x + kx * (c.w * 0.75 + size * 0.5)));
-    const y = Math.min(floor - size / 2 - 10, Math.max(S.top + size / 2, c.y + ky * c.h * 1.1));
+    const y0 = c.y + ky * c.h * 1.1;
+    const y = Math.min(floor - size / 2 - 10, Math.max(S.top + size / 2, lift ? Math.min(y0, lineTop - 28 - size * 0.42) : y0));
     // px² over the face and hairline (cheek to cheek, forehead to chin), summed over its life,
     // plus the other stickers (counted double: two icons on top of each other read as a mess)
     const face = seen.reduce((sum, q) => sum + overlap(x, y, q.x - q.w * 0.6, q.x + q.w * 0.6, q.y - q.h * 0.8, q.y + q.h * 0.6), 0);
     const other = taken.reduce((sum, o) => sum + 2 * overlap(x, y, o.x - o.size * 0.5, o.x + o.size * 0.5, o.y - o.size * 0.5, o.y + o.size * 0.5), 0);
-    return { x, y, kx, hit: face + other };
+    // the drawn icon reaches past the ±0.42 × size core, so the caption line gets a wide margin;
+    // covering a caption is worse than grazing the face edge, so it weighs most
+    const line = avoid.reduce((sum, a) => sum + 8 * overlap(x, y, a.l - 44, a.r + 44, a.t - 28, a.b + 28), 0);
+    return { x, y, kx, hit: face + other + line };
   };
   const want = fx.pos ?? "right";
   const mirror = (want.includes("left") ? want.replace("left", "right") : want.replace("right", "left")) as StickerPos;
-  const tries = [want, mirror, "top-left", "top-right", "low-left", "low-right"].map((p) => place(p as StickerPos));
+  const order = [want, mirror, "top-left", "top-right", "low-left", "low-right"] as StickerPos[];
+  const tries = avoid.length ? order.flatMap((p) => [place(p), place(p, true)]) : order.map((p) => place(p));
   const { x, y, kx } = tries.find((t) => t.hit === 0) ?? tries.reduce((a, b) => (b.hit < a.hit ? b : a));
   return { x, y, kx };
 }
@@ -509,14 +520,21 @@ export const Search: React.FC<P<"search">> = ({ fx, len }) => {
 export const Broll: React.FC<P<"broll">> = ({ fx, len }) => {
   const f = useCurrentFrame();
   const S = useSafe();
-  const floor = useKeepOut();
+  // its text ends above the caption band (and above the `eye` caption line)
+  const floor = useTextFloor(fx.at, fx.dur);
   const inP = interpolate(f, [0, 7], [1, 0], { extrapolateRight: "clamp", easing: ease });
   const outP = interpolate(f, [len - 6, len], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const x = inP * 1080 - outP * 1080;
-  const blur = (inP + outP) * 40;
-  const kb = 1.08 + (f / len) * 0.08;
+  const tr = fx.trans ?? "slide";
+  const move = inP + outP; // 1 = fully out, 0 = in place
+  const x = tr === "slide" ? inP * 1080 - outP * 1080 : tr === "slide-left" ? -inP * 1080 + outP * 1080 : 0;
+  const y = tr === "up" ? inP * 1920 - outP * 1920 : 0;
+  const zoom = tr === "zoom" ? 1 + inP * 0.35 + outP * 0.2 : 1;
+  const opacity = tr === "fade" || tr === "zoom" ? 1 - move : 1;
+  const blur = tr === "fade" ? move * 14 : tr === "zoom" ? move * 24 : move * 40;
+  // fills the frame edge to edge (cover) and pushes in gently
+  const kb = 1 + (f / len) * 0.05;
   return (
-    <AbsoluteFill style={{ transform: `translateX(${x}px)`, filter: `blur(${blur}px)`, background: "#000" }}>
+    <AbsoluteFill style={{ transform: `translate(${x}px, ${y}px) scale(${zoom})`, opacity, filter: blur > 0.3 ? `blur(${blur}px)` : undefined, background: "#000" }}>
       {isVideo(fx.src) ? (
         <OffthreadVideo src={src(fx.src)} muted style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${kb})` }} />
       ) : (

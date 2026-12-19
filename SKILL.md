@@ -6,7 +6,20 @@ description: Edit a raw talking-head video into a pro motion reel in the @eights
 # max-motion
 
 Everything runs through `scripts/mm` in this skill's folder (call it with the absolute path, e.g. `<skill dir>/scripts/mm`).
-On first use it installs what's missing — Homebrew `ffmpeg` + `whisper-cpp`, node packages, the Apple Vision cutout tool, the whisper model (~480 MB) — into the workspace `~/max-motion` (override with `MAX_MOTION_HOME`). Run `mm doctor` first and tell the user the first run takes a few minutes.
+On first use it installs what's missing — Homebrew `ffmpeg` + `whisper-cpp`, node packages, the Apple Vision cutout tool, the whisper model (~480 MB) — into the workspace `~/max-motion` (override with `MAX_MOTION_HOME`). Run `mm doctor` first and tell the user the first run takes a few minutes (it also downloads the sound packs listed in `sounds/sources.json`, ~320 MB).
+
+## First run: onboarding
+
+`mm onboard --status` exits 1 when this person hasn't been onboarded. Then, before the first edit:
+1. Say in two lines what the skill does (raw talking-head video → reel with motion, captions, sounds, brand end card) and that setup takes 5–10 min once.
+2. Ask one question (AskUserQuestion): the brand — **Codify** (blue #180E85 + lime #B9E132, Codify logo on title cards and a 2.8 s logo end card), **own logo + colour** (ask for the file and a hex), or **no brand**.
+3. Run `mm onboard --brand codify|off` or `mm onboard --brand custom --accent #hex --logo <file>`; add `--video <file>` if they already sent a clip (renders a demo), `--no-open` always (Claude runs it without a terminal).
+4. Show the cheat sheet the command prints and point to `docs/guide.html` (the illustrated guide, also for handing the skill to someone).
+A person in a terminal can run `mm onboard` themselves — it asks the same things interactively.
+
+## Brand
+
+`mm brand codify | off | custom --accent #hex --logo <file>` writes `~/max-motion/public/brand.json`; every `mm plan` then takes the accent, the logo (small on title cards) and, when `"outro"` is set, adds `edit.outro` = the logo end card (`{ logo, dur 2.8, bg?, glow?, width? }`, engine `src/outro.tsx`). Presets live in `assets/brands/<name>/` (brand.json + logos; Codify's logo is codifylab.com/codify-logo.svg, white version for dark cards). `mm plan … --no-outro` skips the end card for one reel. Codify rules: no lime on white, parent-facing text says «IT-школа Codify».
 
 Read before directing an edit:
 - [references/direction.md](references/direction.md) — how to pick the look, captions, colours and motion for the goal and content. **Always.**
@@ -40,7 +53,7 @@ Read before directing an edit:
 
 ## Notes
 
-- **Sound.** The sound pack lives in `sounds/pack/` inside the skill (local only, licensed, never committed); `mm` builds the library from it automatically → `public/sfx/*.mp3` + `index.json`. Elsewhere: `mm sfx <pack folder | public Yandex Disk link>`. **Before adding sounds by hand read `sounds/CATALOG.md`** — every sound with its length and peak: 49 named ones the effects use (`engine/tools/sfx.mjs`) and the whole pack as `pack/<slug>`. **Sound is an accent, not decoration — read "Sound design" in `references/direction.md` before placing any.** By default only title cards, counters, charts, arriving chat messages, b-roll cuts, cards with `accent: true` and whips with `section: true` make a sound; everything else is silent unless it has `sound: true`. A scheduler (`engine/src/sound.tsx`) keeps it to ≤ 3 cues per 10 s, ≥ 1.5 s apart. For a hand-made cue sheet set `"sfx": false` and add `{type:"sfx", name, at, volume, peak}` cues. Not sure → write 2–3 sheets as `edit.A.json`, `edit.B.json`… and `mm render <slug> --variant A` each, let the user choose.
+- **Sound.** Packs live in `sounds/pack/<dir>/` inside the skill (never committed); `mm doctor` downloads each pack listed in `sounds/sources.json` (public Yandex Disk or Google Drive folder links) and builds the library → `public/sfx/*.mp3` + `index.json` (~4200 sounds). Another pack: `mm sfx <folder | Yandex / Drive link>`, or add it to `sources.json`. **Before adding sounds by hand read `sounds/CATALOG.md`** — 71 named sounds with length and peak, and the whole pack grouped by folder (every file: `sounds/CATALOG-full.md`, grep it). The named set includes the pro motion-design sounds from the Drive pack: `granular-1..3`, `granular-short`, `wipe`, `speed` (transitions), `select-1..3`, `enter`, `beatbox-click` (UI), `count-1`, `count-2`, `count-spin` (numbers), `riser-glass`, `riser-granular`, `impact-sub`, `impact-wobble`, `power-up`, `glitch-1`, `glitch-2`, `type-delete`. Effects keep their approved defaults (`engine/src/sound.tsx`); use the pro set in hand-placed `{type:"sfx", name, at}` cues. **Sound is an accent, not decoration — read "Sound design" in `references/direction.md` before placing any.** By default only title cards, counters, charts, arriving chat messages, b-roll cuts, cards with `accent: true` and whips with `section: true` make a sound; everything else is silent unless it has `sound: true`. A scheduler (`engine/src/sound.tsx`) keeps it to ≤ 3 cues per 10 s, ≥ 1.5 s apart. For a hand-made cue sheet set `"sfx": false` and add `{type:"sfx", name, at, volume, peak}` cues. Not sure → write 2–3 sheets as `edit.A.json`, `edit.B.json`… and `mm render <slug> --variant A` each, let the user choose.
 - **Music.** `mm music <slug> <track> [--start <sec>] [--volume 0.4] [--duck 0.2]` → `public/<slug>/music.mp3`, levelled to the voice; plays at `volume` in pauses and ducks to `duck` under speech. Pick `--start` so the drop or chorus lands on the reel's main moment.
 - **Levels.** Sounds and music follow the voice loudness (`meta.lufs`), the render masters the reel to −14 LUFS. Aim for the voice ≥ 9 dB over music + sounds; if it's busy, lower `sfxVolume` before touching the music.
 - Examples of tuned edits: `engine/examples/*/edit.json` (their `assets/…` photos are the author's and are not shipped — swap in your own).

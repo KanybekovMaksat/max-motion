@@ -113,4 +113,5 @@ Inflation kills sound: if every effect makes a noise, none of them means anythin
 5. **Put sounds in the speech gaps.** Under speech keep mid/high sounds ≤ 0.4, low booms ≤ 0.45. Align whooshes and risers by their peak (`peak: true`).
 6. **Let the music work**: one riser peaking on the chorus/drop + one impact, then nothing for ~5 s — the drop is the reward. `music.drop` + `dropDuck` lift the bed a little there; a `dips` entry (≈0.4 s at 0.08) before the call to action is a taste call — render it as a variant.
 7. **Silence is the contrast.** Open the hook on voice + music; end on the music tail, no final hit.
-8. When unsure, render 2–3 variants (`edit.A.json`… → `--variant A`): A = structure only (~8 cues), B = meaning accents (~15), C = motion-led, no UI sounds (~12).
+8. **Pro set for hand-placed cues** (Drive pack, motion-designer favourites): transitions `granular-1..3` / `wipe` / `speed`, a number rolling `count-1` / `count-spin`, a soft UI tick `select-1..3`, the drop `riser-glass` → `impact-sub`. They're softer and more "designed" than the old whooshes; still one meaning = one sound.
+9. When unsure, render 2–3 variants (`edit.A.json`… → `--variant A`): A = structure only (~8 cues), B = meaning accents (~15), C = motion-led, no UI sounds (~12).

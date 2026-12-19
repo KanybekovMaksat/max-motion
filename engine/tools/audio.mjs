@@ -45,7 +45,10 @@ export function music(slug, src, { start = 0, volume = 0.28, duck = 0.12 } = {})
   const dir = path.join(ROOT, "public", slug);
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
   const out = path.join(dir, "music.mp3");
-  const len = meta.duration + 0.5;
+  // an end card (edit.outro) makes the reel longer than the clip: the bed has to cover it
+  const editPath = path.join(dir, "edit.json");
+  const outro = fs.existsSync(editPath) ? JSON.parse(fs.readFileSync(editPath, "utf8")).outro : undefined;
+  const len = meta.duration + (outro ? outro.dur ?? 2.8 : 0) + 0.5;
   execFileSync("ffmpeg", [
     "-v", "error", "-y", "-ss", String(start), "-t", String(len), "-i", src,
     "-af", `acompressor=threshold=-20dB:ratio=3:attack=20:release=250,loudnorm=I=${VOICE_REF}:TP=-1.5:LRA=7`,

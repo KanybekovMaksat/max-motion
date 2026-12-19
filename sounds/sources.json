@@ -1,0 +1,10 @@
+{
+  "about": "Sound packs the skill downloads on first run (mm doctor) into sounds/pack/<dir>. Audio itself is never committed. Add a pack: a public Yandex Disk or Google Drive folder link + a new dir, then run mm doctor.",
+  "packs": [
+    {
+      "dir": "drive",
+      "name": "SFX Pack (36 folders, ~4100 sounds) + SFX Rensei uses the most (pro granular set)",
+      "link": "https://drive.google.com/drive/folders/1NJJweWqWULuhMuGBkYZ5tqHCnCtni9lr"
+    }
+  ]
+}

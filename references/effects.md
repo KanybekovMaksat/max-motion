@@ -4,8 +4,8 @@
 {
   "slug": "x", "accent": "#6E8BFF",
   "look": "podcast",                           // which preset the plan used (see direction.md)
-  "captions": true, "captionStyle": "mix",     // "mix" (default) | "stack" (podcast: lead-in / big accent key / tail) | "pill" | "serif" | "word" | "clean"  (samples: references/captions.md)
-  "captionKeys": ["1500", "винить"],           // mix: words that must carry the accent (optional)
+  "captions": true, "captionStyle": "mix",     // "mix" (default) | "stack" (podcast: lead-in / big accent key / tail) | "pill" | "serif" | "word" | "clean" | "eye" (one line under the chin)  (samples: references/captions.md)
+  "captionKeys": ["1500", "винить"],           // mix / stack / eye: words that carry the accent (optional; eye highlights only these and numbers)
   "captionBehind": true,                       // mix: false = no caption word behind the person
   "platform": "all",                           // safe zone: "reels" | "tiktok" | "shorts" | "all" (union, default)
   "sfx": true, "sfxVolume": 0.7,
@@ -53,4 +53,6 @@ Layout slots — all inside the safe zone of `platform` (`engine/src/safe-zones.
 - top third: `behind` word (on the head, never above the safe top), `film`, title-card `logo`
 - sides: `pop` photos, `orbit`
 - card slot, bottom edge right above the caption band: `card` / `counter` / `checklist` / `chat` / `progress` / `search` / `quote` — one at a time; keep checklists to ≤ 3 items so they don't reach the face
+- with `"captionStyle": "eye"` the band is empty: the caption line sits under the chin (moves with the face, chunk by chunk), the card slot drops to the bottom of the safe zone (y≈1396 for `all`) and shrinks if its top would come within 24 px of the line, stickers avoid the line, and title words, b-roll text and charts end 24 px above it
+- `broll` images and videos cover the whole frame (no letterbox) with a slow push-in from 1.0 to 1.05
 - under y≈1436 and right of x≈888 the app draws the description, avatar, sound and buttons — nothing readable goes there

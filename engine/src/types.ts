@@ -14,7 +14,8 @@ export type Meta = {
   lufs?: number;
 };
 
-export type Word = { w: string; s: number; e: number };
+// br: (eye captions) this word ends its caption line; when any word has it, lines break only there
+export type Word = { w: string; s: number; e: number; br?: boolean };
 
 // per-frame head position from the person matte: top of the head (y) and its centre (x), output pixels
 export type Head = { top: number; x: number };
@@ -39,7 +40,8 @@ export type Fx =
   // soft coloured light behind the person, background dims
   | (Base & { type: "backlight"; color?: string })
   // full-screen cutaway (image or video) with a caption
-  | (Base & { type: "broll"; src: string; text?: string })
+  // trans: how it enters and leaves: slide (from the right, default) | slide-left | up | fade | zoom
+  | (Base & { type: "broll"; src: string; text?: string; trans?: "slide" | "slide-left" | "up" | "fade" | "zoom" })
   // film strip of photos behind the head with a word on it
   | (Base & { type: "film"; text: string; images: string[] })
   // search bar that types the text
@@ -95,7 +97,9 @@ export type Edit = {
   //         every ~3rd key word goes behind the person (default)
   // stack = the phrase builds a tight stack over the chest: small white lead-in, the key word big in
   //         the accent landing from a blur, small tail under its right end (podcast / expert default)
-  captionStyle?: "mix" | "stack" | "pill" | "serif" | "word" | "clean";
+  // eye   = one short white line right under the speaker's chin (follows the face chunk by chunk), key
+  //         word in the accent; the bottom caption band stays empty and cards drop to the safe bottom
+  captionStyle?: "mix" | "stack" | "pill" | "serif" | "word" | "clean" | "eye";
   // mix: words that must carry the accent (otherwise numbers, then the longest word)
   captionKeys?: string[];
   // mix: false keeps every caption in front of the person
@@ -116,6 +120,8 @@ export type Edit = {
   };
   // room: the background only (the person cutout stays as graded) — dim 0–1 darker, desat 0–1 greyer,
   // blur px; podcasts and interviews: the speaker pops off a busy studio
+  // end card with the brand logo after the last word (svg in public/); the reel gets `dur` seconds longer
+  outro?: { logo: string; dur?: number; bg?: string; glow?: string; width?: number };
   grade: { contrast: number; saturate: number; brightness: number; vignette: number; room?: { dim?: number; desat?: number; blur?: number } };
   fx: Fx[];
 };

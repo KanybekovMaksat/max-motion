@@ -1,10 +1,11 @@
 // Safe zones: where Instagram / TikTok / Shorts draw their UI over a 1080×1920 reel.
 // Captions and front cards live inside the zone of `edit.platform` (default "all", the union),
 // and the preview overlay (`mm still … --safe`, `mm render … --safe`) draws the app UI on top.
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { AbsoluteFill } from "remotion";
 import { SANS } from "./fonts";
 import { captionTop } from "./layout";
+import { EYE_GAP, eyeSpan, slotScale, type EyeChunk } from "./eye";
 import ZONES from "./safe-zones.json";
 
 export type Platform = "reels" | "tiktok" | "shorts" | "all";
@@ -16,13 +17,47 @@ export const zoneOf = (p?: string): Zone => (ZONES as unknown as Record<string, 
 // the caption band and the line graphics stop at (layout.ts)
 export { CAPTION_H, CAPTION_LIFT, captionTop } from "./layout";
 
-const SafeCtx = createContext<{ zone: Zone; captions: boolean }>({ zone: zoneOf("all"), captions: true });
+// captions = the bottom caption band is in use; eye = the `eye` caption track (a line under the chin,
+// the band stays empty), which graphics on screen at the same time keep clear of
+const SafeCtx = createContext<{ zone: Zone; captions: boolean; eye?: EyeChunk[] }>({ zone: zoneOf("all"), captions: true });
 export const SafeProvider = SafeCtx.Provider;
 export const useSafe = () => useContext(SafeCtx).zone;
 // the lowest y a graphic may reach
 export const useKeepOut = () => {
   const { zone, captions } = useContext(SafeCtx);
   return captionTop(zone, captions);
+};
+// the `eye` caption boxes on screen during [at, at + dur] seconds (null for the other styles)
+export const useEyeSpan = (at: number, dur: number) => eyeSpan(useContext(SafeCtx).eye, at, dur > 0 ? at + dur : at);
+// the lowest y readable text (title card, b-roll text, chart) may reach: above the band, and with
+// `eye` captions also EYE_GAP above the caption line
+export const useTextFloor = (at: number, dur: number) => {
+  const floor = useKeepOut();
+  const span = useEyeSpan(at, dur);
+  return span ? Math.min(floor, span.top - EYE_GAP) : floor;
+};
+
+// With `eye` captions the card slot sits at the bottom of the safe zone; a card too tall for the room
+// under the caption line is scaled down from its bottom-left corner so its top stays EYE_GAP below.
+// Measures the card (the first positioned element inside the effect), so it works for every card kind.
+export const SlotFit: React.FC<{ at: number; dur: number; children: React.ReactNode }> = ({ at, dur, children }) => {
+  const span = useEyeSpan(at, dur);
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ k: 1, x: 0, y: 0 });
+  useLayoutEffect(() => {
+    if (!span || !ref.current) return;
+    const el = ref.current.querySelector<HTMLElement>(":scope > div > div");
+    if (!el) return;
+    const k = slotScale(el.offsetTop, el.offsetTop + el.offsetHeight, span.bottom);
+    const next = { k, x: el.offsetLeft, y: el.offsetTop + el.offsetHeight };
+    if (Math.abs(next.k - fit.k) > 0.001 || next.x !== fit.x || next.y !== fit.y) setFit(next);
+  });
+  if (!span) return <>{children}</>;
+  return (
+    <AbsoluteFill ref={ref} style={fit.k < 1 ? { transform: `scale(${fit.k})`, transformOrigin: `${fit.x}px ${fit.y}px` } : undefined}>
+      {children}
+    </AbsoluteFill>
+  );
 };
 
 // the lower-third slot for one front card (card, counter, checklist, chat, progress, search, quote):

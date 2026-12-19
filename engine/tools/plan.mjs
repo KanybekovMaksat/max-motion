@@ -37,7 +37,7 @@ export function keyWords(words, gap = 1.1, strict = true) {
 const r2 = (n) => Math.round(n * 100) / 100;
 const bare = (w) => w.replace(/[.,!?…:;«»"]+/g, "");
 
-export function planEdit({ slug, words, duration, images = [], icons = ["instagram", "tiktok", "youtube", "telegram"], look = "sell", accent, logo, titleBg, platform = "all" }) {
+export function planEdit({ slug, words, duration, images = [], icons = ["instagram", "tiktok", "youtube", "telegram"], look = "sell", accent, logo, titleBg, platform = "all", outro }) {
   const L = LOOKS[look] ?? LOOKS.sell;
   // filler-heavy speech gives too few beats; then any 4+ letter word may carry an effect
   let keys = keyWords(words, L.gap);
@@ -135,6 +135,8 @@ export function planEdit({ slug, words, duration, images = [], icons = ["instagr
     sfxVolume: L.sfx,
     grade: L.grade,
     fx: fx.sort((a, b) => a.at - b.at),
+    // end card with the brand logo (brand.json "outro"): the reel gets ~2.8 s longer
+    ...(outro && logo ? { outro: { logo, dur: 2.8, ...(typeof outro === "object" ? outro : {}) } } : {}),
   };
 }
 
@@ -143,7 +145,7 @@ function main() {
   const slug = argv[0];
   const flag = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
   if (!slug) {
-    console.error('usage: npm run plan -- <slug> [--look sell|brand|podcast|hype|calm|luxury | --goal "..."] [--accent #hex] [--logo assets/logo.svg] [--platform reels|tiktok|shorts|all] [--force]');
+    console.error('usage: npm run plan -- <slug> [--look sell|brand|podcast|hype|calm|luxury | --goal "..."] [--accent #hex] [--logo assets/logo.svg] [--platform reels|tiktok|shorts|all] [--no-outro] [--force]');
     process.exit(1);
   }
   const dir = path.join(ROOT, "public", slug);
@@ -159,10 +161,11 @@ function main() {
   const look = flag("--look", null) ?? pickLook(flag("--goal", ""));
   if (!LOOKS[look]) throw new Error(`unknown look "${look}" — ${Object.keys(LOOKS).join(", ")}`);
   // the user's brand, saved once in <workspace>/public/brand.json:
-  // { "accent": "#hex", "logo": "assets/logo.svg", "titleBg": "<css background of title cards>" }
+  // { "accent": "#hex", "logo": "assets/logo.svg", "titleBg": "<css background of title cards>", "outro": true | { dur, bg, glow, width } }
+  // (`mm brand codify` writes the Codify one; --no-outro skips the end card for one reel)
   const bfile = path.join(ROOT, "public", "brand.json");
   const brand = fs.existsSync(bfile) ? JSON.parse(fs.readFileSync(bfile, "utf8")) : {};
-  const edit = planEdit({ slug, words, duration: meta.duration, images, look, accent: flag("--accent", brand.accent), logo: flag("--logo", brand.logo), titleBg: brand.titleBg, platform: flag("--platform", "all") });
+  const edit = planEdit({ slug, words, duration: meta.duration, images, look, accent: flag("--accent", brand.accent), logo: flag("--logo", brand.logo), titleBg: brand.titleBg, platform: flag("--platform", "all"), outro: argv.includes("--no-outro") ? false : brand.outro });
   if (!["reels", "tiktok", "shorts", "all"].includes(edit.platform)) throw new Error(`unknown platform "${edit.platform}" — reels, tiktok, shorts or all`);
   fs.writeFileSync(file, JSON.stringify(edit, null, 2));
   console.log(`edit.json: look "${look}" (${LOOKS[look].label}), ${edit.fx.length} effects`);

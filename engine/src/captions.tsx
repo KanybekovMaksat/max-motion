@@ -4,7 +4,8 @@
 //    Everything stays inside the platform safe zone (safe.tsx).
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { COND, SANS, SERIF } from "./fonts";
+import { COND, GEO, SANS, SERIF } from "./fonts";
+import { capClean, eyeAt, type EyeChunk } from "./eye";
 import { fitCaption } from "./layout";
 import { phrases } from "./fx2";
 import { CAPTION_H, CAPTION_LIFT, useSafe } from "./safe";
@@ -316,6 +317,51 @@ export const StackCaptions: React.FC<{ plan: Cap[]; accent: string }> = ({ plan,
           {/* the tail hangs under the key word's right end */}
           {line(post, 2, { alignSelf: "flex-end", marginTop: -ks * 0.1, marginRight: -ks * 0.05, zIndex: 2 })}
         </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ── EYE CAPTIONS: one short white line right under the speaker's chin (eye.ts places and chunks it).
+//    Montserrat 600, a soft shadow, no strip; a key word (captionKeys or a number) takes the accent.
+//    The whole chunk fades in over 4 frames rising a few px, and fades out the same way. Never behind.
+const eyeShadow = "0 1px 2px rgba(0,0,0,.55), 0 2px 10px rgba(0,0,0,.45), 0 6px 26px rgba(0,0,0,.35)";
+
+export const EyeCaptions: React.FC<{ plan: EyeChunk[]; accent: string }> = ({ plan, accent }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const at = eyeAt(plan, frame, fps);
+  if (!at) return null;
+  const { c, cx, top } = at;
+  const fadeIn = clamp01((frame - (c.s * fps - 2)) / 3);
+  const fadeOut = clamp01(((c.e - 0.04) * fps - frame) / 2);
+  return (
+    <AbsoluteFill>
+      <div
+        style={{
+          position: "absolute",
+          left: cx,
+          top,
+          height: c.h,
+          display: "flex",
+          alignItems: "center",
+          whiteSpace: "nowrap",
+          fontFamily: GEO,
+          fontWeight: 600,
+          fontSize: c.size,
+          lineHeight: 1,
+          letterSpacing: -c.size * 0.01,
+          color: "#fff",
+          textShadow: eyeShadow,
+          opacity: Math.min(fadeIn, fadeOut),
+          transform: `translateX(-50%) translateY(${(1 - fadeIn) * 6 - (1 - fadeOut) * 4}px)`,
+        }}
+      >
+        {c.words.map((w, i) => (
+          <span key={i} style={{ color: c.key[i] ? accent : undefined, marginLeft: i ? "0.26em" : 0 }}>
+            {capClean(w.w)}
+          </span>
+        ))}
       </div>
     </AbsoluteFill>
   );

@@ -10,8 +10,10 @@
 #   mm still <slug> <sec> [--comp ProEdit|Showcase|ClaudeChat|PromptResult] [--safe [reels|tiktok|shorts|all]]
 #   mm render <slug> [--wrap showcase,chat,prompt|all] [--safe [platform]]   --safe = preview with the app UI on top
 #   mm safezones                      export the safe-zone templates (transparent PNG) to <workspace>/out/safe-zones/
-#   mm sfx [pack folder | Yandex Disk link]   build the sound library (public/sfx); no argument = the skill's sounds/pack
+#   mm sfx [pack folder | Yandex Disk / Google Drive link]   build the sound library (public/sfx); no argument = the skill's sounds/pack
 #   mm music <slug> <track> [--start <sec>] [--volume 0.28] [--duck 0.12]   music bed, ducked under the voice
+#   mm brand [codify | off | custom --accent #hex --logo <file>]   brand colour + logo for every plan (title cards, end card)
+#   mm onboard                        first-run tour: checks the setup, picks the brand, renders a 10 s demo
 #   mm looks                          list looks
 #   mm studio                         open Remotion Studio
 #   mm home                           print the workspace path
@@ -54,8 +56,16 @@ setup() {
     say "building the Apple Vision cutout tool…"
     swiftc -O "$WS/tools/matte.swift" -o "$WS/tools/matte" >&2
   fi
-  # sound library: rebuilt from the skill's own pack when it's missing or the pack changed
+  # sound packs from sounds/sources.json (public Yandex Disk / Google Drive links): each one downloaded once
   local pack="$SKILL_DIR/sounds/pack" idx="$WS/public/sfx/index.json"
+  if [ -s "$SKILL_DIR/sounds/sources.json" ]; then
+    while IFS=$'\t' read -r dir link; do
+      [ -n "$dir" ] && [ ! -d "$pack/$dir" ] || continue
+      say "downloading sound pack '$dir' (once, a few minutes)…"
+      (cd "$WS" && node tools/sfx.mjs fetch "$link" "$pack/$dir.part" >&2) && mv "$pack/$dir.part" "$pack/$dir" || say "pack '$dir' failed — rerun mm doctor later"
+    done < <(node -e 'for (const p of require(process.argv[1]).packs) console.log(p.dir + "\t" + p.link)' "$SKILL_DIR/sounds/sources.json")
+  fi
+  # sound library: rebuilt from the skill's packs when it's missing or a pack changed
   if [ -d "$pack" ] && { [ ! -s "$idx" ] || [ -n "$(find "$pack" "$WS/tools/sfx.mjs" -newer "$idx" -print -quit)" ]; }; then
     say "building the sound library from sounds/pack…"
     (cd "$WS" && node tools/sfx.mjs "$pack" --catalog "$SKILL_DIR/sounds/CATALOG.md" >&2)
@@ -70,6 +80,8 @@ cmd="${1:-help}"; shift || true
 case "$cmd" in
   doctor) setup; [ -s "$WS/public/sfx/index.json" ] || say "no sounds yet: put a sound pack in <skill>/sounds/pack or run  mm sfx <folder | Yandex Disk link>  (renders have no sounds until then)"; say "ready → $WS" ;;
   home) echo "$WS" ;;
+  brand) setup; cd "$WS" && node tools/brand.mjs "$SKILL_DIR/assets/brands" "$@" ;;
+  onboard) setup; bash "$SKILL_DIR/scripts/onboard" "$@" ;;
   looks) setup; cd "$WS" && node -e 'import("./tools/looks.mjs").then(m=>{for(const [k,v] of Object.entries(m.LOOKS))console.log(k.padEnd(8),v.accent,v.captionStyle.padEnd(6),"—",v.label)})' ;;
   reframe) setup; node "$WS/tools/reframe.mjs" "$@" ;;
   prep) setup; cd "$WS" && node tools/prep.mjs "$@" ;;
@@ -84,5 +96,5 @@ case "$cmd" in
     done ;;
   studio) setup; cd "$WS" && npx remotion studio src/index.ts ;;
   test) setup; cd "$WS" && node --experimental-strip-types --test tools/*.test.mjs ;;
-  *) sed -n '2,17p' "$0" ;;
+  *) sed -n '2,19p' "$0" ;;
 esac

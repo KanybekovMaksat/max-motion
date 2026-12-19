@@ -4,7 +4,8 @@ import React from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { COND, SANS, SERIF } from "./fonts";
 import { fitCaption } from "./layout";
-import { CAPTION_H, useKeepOut, useSafe, useSlot } from "./safe";
+import { CAPTION_H, useEyeSpan, useKeepOut, useSafe, useSlot, useTextFloor } from "./safe";
+import { EYE_GAP } from "./eye";
 import { clamp01, ease, envelope, pop } from "./time";
 import type { Face, Fx, Head, Word } from "./types";
 
@@ -184,8 +185,9 @@ export const Chart: React.FC<P<"chart">> = ({ fx, accent, len }) => {
   // the card ends above the caption band
   const S = useSafe();
   // scaled to the safe width, ending above the caption band
-  const k = Math.min(1, (1080 - S.left - S.right - 20) / 900);
-  const top = Math.max(S.top, Math.min(610, useKeepOut() - 700 * k - 20));
+  const ceil = useTextFloor(fx.at, fx.dur);
+  const k = Math.min(1, (1080 - S.left - S.right - 20) / 900, (ceil - 20 - S.top) / 700);
+  const top = Math.max(S.top, Math.min(610, ceil - 700 * k - 20));
   const pts = Array.from({ length: 12 }, (_, i) => {
     const t = i / 11;
     const base = up ? 1 - t : t;
@@ -288,6 +290,9 @@ const METAL = "linear-gradient(180deg, #ffffff 0%, #dfe3e9 36%, #858b95 52%, #ee
 export const Title: React.FC<P<"title">> = ({ fx, accent, len }) => {
   const f = useCurrentFrame();
   const floor = useKeepOut();
+  // with `eye` captions the word block ends EYE_GAP above the caption line, the path runs under it
+  const eye = useEyeSpan(fx.at, fx.dur);
+  const textFloor = useTextFloor(fx.at, fx.dur);
   const S = useSafe();
   const { fps } = useVideoConfig();
   // everything on the card is centred in the safe box, not the frame (the right column is the app's buttons)
@@ -300,7 +305,17 @@ export const Title: React.FC<P<"title">> = ({ fx, accent, len }) => {
   const words = fx.text.toUpperCase().split(/\s+/);
   const lines = words.length > 1 && fx.text.length > 9 ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")] : [words.join(" ")];
   const longest = Math.max(...lines.map((l) => l.length));
-  const size = Math.min(260, Math.round((boxW - 40) / (Math.max(4, longest) * 0.6)));
+  let size = Math.min(260, Math.round((boxW - 40) / (Math.max(4, longest) * 0.6)));
+  // the word block: logo, kicker, lines (heights as laid out below)
+  const head = (fx.logo ? 80 : 0) + (fx.kicker ? (fx.kickerStyle === "serif" ? 90 * 1.2 - 10 : 40 * 1.2 + 14) : 0);
+  let blockTop = 520;
+  if (eye) {
+    blockTop = Math.min(520, textFloor - head - lines.length * size * 0.92);
+    if (blockTop < S.top + 20) {
+      blockTop = S.top + 20;
+      size = Math.max(60, Math.floor((textFloor - blockTop - head) / (lines.length * 0.92)));
+    }
+  }
   const dot = accent;
   const sweep = interpolate(f, [0, len], [-8, 8]);
   return (
@@ -310,7 +325,7 @@ export const Title: React.FC<P<"title">> = ({ fx, accent, len }) => {
       {/* diagonal glass light */}
       <AbsoluteFill style={{ background: "linear-gradient(118deg, transparent 52%, rgba(255,255,255,.13) 52.2%, rgba(255,255,255,.05) 75%, transparent 100%)", transform: `translateX(${sweep}%)` }} />
       <AbsoluteFill style={{ background: "radial-gradient(ellipse 70% 45% at 50% 38%, rgba(255,255,255,.08), transparent 70%)" }} />
-      <div style={{ position: "absolute", top: 520, left: S.left, right: S.right, textAlign: "center" }}>
+      <div style={{ position: "absolute", top: blockTop, left: S.left, right: S.right, textAlign: "center" }}>
         {fx.logo ? <Img src={staticFile(fx.logo)} style={{ height: 46, marginBottom: 34, opacity: clamp01((f - 1) / 6) }} /> : null}
         {fx.kicker ? (
           <div
@@ -350,7 +365,8 @@ export const Title: React.FC<P<"title">> = ({ fx, accent, len }) => {
           {(() => {
             const n = fx.path!.length;
             // the path runs from under the word down to the caption band, never into it
-            const pts = fx.path!.map((_, i) => [mid + 120 - Math.sin(i * 1.3) * 140, 940 + (i * (floor - 60 - 940)) / Math.max(1, n - 1)]);
+            const y0 = eye ? Math.min(floor - 60, Math.max(940, eye.bottom + EYE_GAP + 40)) : 940;
+            const pts = fx.path!.map((_, i) => [mid + 120 - Math.sin(i * 1.3) * 140, y0 + (i * (floor - 60 - y0)) / Math.max(1, n - 1)]);
             const d = pts.map((q, i) => (i ? `S ${q[0] + 120} ${q[1] - 160} ${q[0]} ${q[1]}` : `M ${q[0]} ${q[1]}`)).join(" ");
             const draw = interpolate(f, [4, Math.max(6, len * 0.75)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
             return (

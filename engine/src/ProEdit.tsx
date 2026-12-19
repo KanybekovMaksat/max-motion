@@ -3,14 +3,16 @@ import { AbsoluteFill, CalculateMetadataFunction, OffthreadVideo, Sequence, stat
 import { SANS } from "./fonts";
 import { Backlight, Behind, Broll, Card, Film, Grain, Halo, Orbit, Pop, Quote, Rays, Ribbon, Search, Sticker, stickerSpot, type Spot } from "./fx";
 import { Chart, Chat, Checklist, CleanCaptions, Counter, Particles, Progress, SerifCaptions, Title, WordCaptions } from "./fx2";
-import { CaptionBack, MixCaptions, StackCaptions, captionPlan } from "./captions";
+import { CaptionBack, EyeCaptions, MixCaptions, StackCaptions, captionPlan } from "./captions";
+import { eyePlan, eyeSpan, type EyeChunk } from "./eye";
 import { Music, Sounds, voiceGain, type SfxIndex } from "./sound";
-import { SafeOverlay, SafeProvider, useKeepOut, useSafe, zoneOf, type Platform } from "./safe";
+import { Outro, OUTRO_DUR, OUTRO_LEAD } from "./outro";
+import { SafeOverlay, SafeProvider, SlotFit, useKeepOut, useSafe, zoneOf, type Platform } from "./safe";
 import { envelope, pop } from "./time";
 import type { Edit, Face, Fx, Head, Meta, Word } from "./types";
 
 // `safe` draws the app UI of that platform over the video (preview only, never in the final render)
-export type ProEditData = { slug: string; editFile?: string; safe?: Platform; meta?: Meta; edit?: Edit; words?: Word[]; track?: Head[]; faces?: (Face | null)[]; sfx?: SfxIndex };
+export type ProEditData = { slug: string; editFile?: string; safe?: Platform; meta?: Meta; edit?: Edit; words?: Word[]; track?: Head[]; faces?: (Face | null)[]; sfx?: SfxIndex; outroSvg?: string };
 
 export const calcProEdit: CalculateMetadataFunction<ProEditData> = async ({ props }) => {
   const get = async <T,>(f: string): Promise<T> => (await fetch(staticFile(`${props.slug}/${f}`))).json();
@@ -19,7 +21,10 @@ export const calcProEdit: CalculateMetadataFunction<ProEditData> = async ({ prop
   const sfx = await fetch(staticFile("sfx/index.json")).then((r) => (r.ok ? (r.json() as Promise<SfxIndex>) : {})).catch(() => ({}));
   // per-frame face boxes (clips prepped before faces.json existed fall back to the head track)
   const faces = await fetch(staticFile(`${props.slug}/faces.json`)).then((r) => (r.ok ? (r.json() as Promise<(Face | null)[]>) : [])).catch(() => []);
-  return { durationInFrames: Math.floor(meta.duration * meta.fps), fps: meta.fps, width: meta.width, height: meta.height, props: { ...props, meta, edit, words, track, faces, sfx } };
+  // the end card adds its own seconds after the clip
+  const outroSvg = edit.outro ? await fetch(staticFile(edit.outro.logo)).then((r) => (r.ok ? r.text() : undefined)).catch(() => undefined) : undefined;
+  const extra = outroSvg ? Math.round((edit.outro?.dur ?? OUTRO_DUR) * meta.fps) : 0;
+  return { durationInFrames: Math.floor(meta.duration * meta.fps) + extra, fps: meta.fps, width: meta.width, height: meta.height, props: { ...props, meta, edit, words, track, faces, sfx, outroSvg } };
 };
 
 // Layers, bottom → top:  room  ·  back fx  ·  person cutout  ·  front fx  ·  cutaways  ·  vignette  ·  captions
@@ -66,22 +71,22 @@ const faceOf = (faces: (Face | null)[], track: Head[], meta: Meta, frame: number
   return { x: h.x, y: h.top + meta.face.h * 0.55, w: meta.face.w, h: meta.face.h };
 };
 
-const Layer: React.FC<{ edit: Edit; meta: Meta; track: Head[]; faces: (Face | null)[]; side: "back" | "front" | "over" }> = ({ edit, meta, track, faces, side }) => {
+const Layer: React.FC<{ edit: Edit; meta: Meta; track: Head[]; faces: (Face | null)[]; side: "back" | "front" | "over"; eye?: EyeChunk[] }> = ({ edit, meta, track, faces, side, eye }) => {
   const { fps } = useVideoConfig();
   const S = useSafe();
   const floor = useKeepOut();
-  // sticker spots in time order: each one avoids the faces and the stickers still on screen
+  // sticker spots in time order: each one avoids the faces, the stickers still on screen and the `eye` caption line
   const spots = useMemo(() => {
     const out = new Map<number, Spot & { size: number }>();
     edit.fx.forEach((fx, i) => {
       if (fx.type !== "sticker") return;
       const from = Math.round(fx.at * fps);
       const taken = [...out.entries()].filter(([j]) => edit.fx[j].at + edit.fx[j].dur > fx.at && edit.fx[j].at < fx.at + fx.dur).map(([, s]) => s);
-      const spot = stickerSpot(fx, (f) => faceOf(faces, track, meta, from + f), Math.max(1, Math.round(fx.dur * fps)), S, floor, taken);
+      const spot = stickerSpot(fx, (f) => faceOf(faces, track, meta, from + f), Math.max(1, Math.round(fx.dur * fps)), S, floor, taken, eyeSpan(eye, fx.at, fx.at + fx.dur)?.boxes);
       out.set(i, { ...spot, size: fx.size ?? 280 });
     });
     return out;
-  }, [edit.fx, faces, track, meta, fps, S, floor]);
+  }, [edit.fx, faces, track, meta, fps, S, floor, eye]);
   return (
     <>
       {edit.fx.map((fx, i) => {
@@ -95,7 +100,13 @@ const Layer: React.FC<{ edit: Edit; meta: Meta; track: Head[]; faces: (Face | nu
         const len = Math.max(1, Math.round(fx.dur * fps));
         return (
           <Sequence key={i} from={from} durationInFrames={len} layout="none">
-            <AbsoluteFill>{render(fx, { face: meta.face, accent: edit.accent, len, head: (f) => headAt(track, from + f), faceAt: (f) => faceOf(faces, track, meta, from + f), spot: spots.get(i) }, side === "front" ? "front" : "back")}</AbsoluteFill>
+            <AbsoluteFill>
+              {(() => {
+                const el = render(fx, { face: meta.face, accent: edit.accent, len, head: (f) => headAt(track, from + f), faceAt: (f) => faceOf(faces, track, meta, from + f), spot: spots.get(i) }, side === "front" ? "front" : "back");
+                // with `eye` captions a card in the bottom slot shrinks if it would reach the caption line
+                return eye && FRONT.has(fx.type) ? <SlotFit at={fx.at} dur={fx.dur}>{el}</SlotFit> : el;
+              })()}
+            </AbsoluteFill>
           </Sequence>
         );
       })}
@@ -195,7 +206,8 @@ const Captions: React.FC<{ words: Word[]; accent: string }> = ({ words, accent }
   );
 };
 
-const CaptionLayer: React.FC<{ style: NonNullable<Edit["captionStyle"]>; words: Word[]; accent: string; plan: ReturnType<typeof captionPlan> }> = ({ style, words, accent, plan }) => {
+const CaptionLayer: React.FC<{ style: NonNullable<Edit["captionStyle"]>; words: Word[]; accent: string; plan: ReturnType<typeof captionPlan>; eye?: EyeChunk[] }> = ({ style, words, accent, plan, eye }) => {
+  if (style === "eye" && eye) return <EyeCaptions plan={eye} accent={accent} />;
   if (style === "mix") return <MixCaptions plan={plan} accent={accent} />;
   if (style === "stack") return <StackCaptions plan={plan} accent={accent} />;
   if (style === "serif") return <SerifCaptions words={words} />;
@@ -232,11 +244,26 @@ const Outline: React.FC<{ edit: Edit; slug: string }> = ({ edit, slug }) => {
   );
 };
 
-export const ProEdit: React.FC<ProEditData> = ({ slug, safe, meta, edit, words, track, faces = [], sfx }) => {
+export const ProEdit: React.FC<ProEditData> = ({ slug, safe, meta, edit, words, track, faces = [], sfx, outroSvg }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const plan = useMemo(() => (edit && words ? captionPlan(words, edit) : []), [edit, words]);
+  // `eye` captions: chunks placed under the chin, fixed per chunk (median face, skipping frames under
+  // a full-screen effect); faces.json when the clip has it, else the head track
+  const eye = useMemo(() => {
+    if (!meta || !edit || !words || !track || !edit.captions || edit.captionStyle !== "eye") return undefined;
+    const covers = edit.fx.filter((f) => OVER.has(f.type)).map((f) => [f.at * fps, (f.at + f.dur) * fps]);
+    return eyePlan(words, {
+      keys: edit.captionKeys,
+      fps,
+      zone: zoneOf(edit.platform),
+      frames: Math.floor(meta.duration * fps),
+      faceAt: (f) => (faces.length ? faces[Math.min(faces.length - 1, Math.max(0, f))] ?? null : faceOf(faces, track, meta, f)),
+      covered: (f) => covers.some(([a, b]) => f >= a && f < b),
+    });
+  }, [meta, edit, words, track, faces, fps]);
   if (!meta || !edit || !words || !track) return null;
+  const main = Math.floor(meta.duration * fps);
   const style = edit.captionStyle ?? "mix";
   const mix = edit.captions && style === "mix";
   const h = headAt(track, frame);
@@ -251,24 +278,32 @@ export const ProEdit: React.FC<ProEditData> = ({ slug, safe, meta, edit, words, 
     filter: cam.blur > 0.5 ? `blur(${cam.blur}px)` : undefined,
   };
   return (
-    <SafeProvider value={{ zone: zoneOf(edit.platform), captions: edit.captions }}>
+    <SafeProvider value={{ zone: zoneOf(edit.platform), captions: edit.captions && style !== "eye", eye }}>
     <AbsoluteFill style={{ background: "#000" }}>
+      {/* the clip itself; nothing of it is asked for after its last frame (the end card takes over) */}
+      <Sequence durationInFrames={main}>
       <AbsoluteFill style={scene}>
         <AbsoluteFill style={{ filter: room, transform: r?.blur ? "scale(1.02)" : undefined }}>
           <OffthreadVideo src={staticFile(`${slug}/base.mp4`)} />
         </AbsoluteFill>
-        <Layer edit={edit} meta={meta} track={track} faces={faces} side="back" />
+        <Layer edit={edit} meta={meta} track={track} faces={faces} side="back" eye={eye} />
         {mix ? <CaptionBack plan={plan} accent={edit.accent} head={(f) => headAt(track, f)} /> : null}
         <Outline edit={edit} slug={slug} />
         <AbsoluteFill style={{ filter: grade }}>
           <OffthreadVideo src={staticFile(`${slug}/fg.webm`)} transparent muted />
         </AbsoluteFill>
       </AbsoluteFill>
-      <Layer edit={edit} meta={meta} track={track} faces={faces} side="front" />
-      <Layer edit={edit} meta={meta} track={track} faces={faces} side="over" />
+      <Layer edit={edit} meta={meta} track={track} faces={faces} side="front" eye={eye} />
+      <Layer edit={edit} meta={meta} track={track} faces={faces} side="over" eye={eye} />
       <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,${g.vignette}) 100%)`, pointerEvents: "none" }} />
       {/* captions over every layer: no card, title card or cutaway can cover them */}
-      {edit.captions ? <CaptionLayer style={style} words={words} accent={edit.accent} plan={plan} /> : null}
+      {edit.captions ? <CaptionLayer style={style} words={words} accent={edit.accent} plan={plan} eye={eye} /> : null}
+      </Sequence>
+      {outroSvg && edit.outro ? (
+        <Sequence from={main - OUTRO_LEAD}>
+          <Outro svg={outroSvg} accent={edit.accent} bg={edit.outro.bg} glow={edit.outro.glow} width={edit.outro.width} />
+        </Sequence>
+      ) : null}
       <Grain />
       <Sounds edit={edit} index={sfx ?? {}} gain={voiceGain(meta)} />
       {edit.music ? <Music music={edit.music} words={words} gain={voiceGain(meta)} /> : null}
