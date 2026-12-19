@@ -10,7 +10,7 @@ Claude Code skill: a raw talking-head video in, a pro motion reel out — word b
 git clone https://github.com/KanybekovMaksat/max-motion ~/.claude/skills/max-motion
 ```
 
-Then onboard once — installs everything, downloads the sounds, asks for your brand (Codify / own logo / none) and renders a demo from your clip:
+Then onboard once — installs everything, downloads the sounds, asks for your brand (Codify / own logo / none) and prints a cheat sheet:
 
 ```bash
 ~/.claude/skills/max-motion/scripts/mm onboard
@@ -28,7 +28,7 @@ Requirements: **macOS** (the person cutout uses Apple Vision), Homebrew, Node 18
 
 ```bash
 mm=~/.claude/skills/max-motion/scripts/mm
-$mm onboard                                  # first run: install, sounds, brand, demo
+$mm onboard                                  # first run: install, sounds, brand
 $mm doctor                                   # install / check
 $mm brand codify                             # Codify logo on title cards + logo end card, lime accent
 $mm prep ~/Movies/raw.mov demo --lang ru --cut

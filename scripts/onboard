@@ -1,23 +1,20 @@
 #!/usr/bin/env bash
 # First-run tour (called by `mm onboard` after the install check).
-#   mm onboard                                   interactive in a terminal: brand → demo → cheat sheet
-#   mm onboard --brand codify|off|keep [--video <file>] [--lang ru|en] [--no-open]
+#   mm onboard                                   interactive in a terminal: setup check → brand → cheat sheet
+#   mm onboard --brand codify|off|keep [--no-open]
 #   mm onboard --brand custom --accent #hex --logo <file.svg>
-# Without a terminal (run by Claude) nothing is asked: flags or defaults (brand keep, no demo).
+# Without a terminal (run by Claude) nothing is asked: flags or defaults (brand keep).
 # Writes <workspace>/.onboarded when done; `mm onboard --status` prints it.
 set -euo pipefail
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WS="${MAX_MOTION_HOME:-$HOME/max-motion}"
-MM="$SKILL_DIR/scripts/mm"
 B=$'\033[1m'; D=$'\033[2m'; G=$'\033[1;32m'; P=$'\033[1;35m'; R=$'\033[0m'
 
-brand="" video="" lang="ru" open_guide=1 accent="" logo=""
+brand="" open_guide=1 accent="" logo=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --brand) brand="$2"; shift 2 ;;
-    --video) video="$2"; shift 2 ;;
-    --lang) lang="$2"; shift 2 ;;
     --accent) accent="$2"; shift 2 ;;
     --logo) logo="$2"; shift 2 ;;
     --no-open) open_guide=0; shift ;;
@@ -36,7 +33,7 @@ ${B}max-motion${R} — сырое видео с говорящим челове�
 ${D}Слово за головой · субтитры · карточки и стикеры на словах · звуки · музыка · концовка с логотипом${R}
 EOF
 
-step "1/4  Установка"
+step "1/3  Установка"
 ok "ffmpeg, whisper, вырезка человека (Apple Vision), модель речи — на месте"
 sounds=$(node -e 'try{const i=require(process.argv[1]);console.log(Object.keys(i).length)}catch{console.log(0)}' "$WS/public/sfx/index.json")
 named=$(node -e 'try{const i=require(process.argv[1]);console.log(Object.keys(i).filter(k=>!k.startsWith("pack/")).length)}catch{console.log(0)}' "$WS/public/sfx/index.json")
@@ -44,7 +41,7 @@ if [ "$sounds" -gt 0 ]; then ok "звуки: $sounds в библиотеке ($n
 else printf '  ! звуков нет — проверь интернет и запусти  mm doctor\n'; fi
 ok "рабочая папка: $WS  (ролики → $WS/out)"
 
-step "2/4  Бренд: цвет + логотип"
+step "2/3  Бренд: цвет + логотип"
 printf '  %sЛоготип встаёт на карточки-перебивки и в концовку ролика, цвет — на акценты и субтитры.%s\n' "$D" "$R"
 if [ -z "$brand" ] && [ $tty = 1 ]; then
   cur=$(cd "$WS" && node tools/brand.mjs "$SKILL_DIR/assets/brands" list | head -1)
@@ -64,28 +61,7 @@ case "${brand:-keep}" in
   *) (cd "$WS" && node tools/brand.mjs "$SKILL_DIR/assets/brands" "$brand") | sed 's/^/  ✓ /' ;;
 esac
 
-step "3/4  Первый ролик"
-if [ -z "$video" ] && [ $tty = 1 ]; then
-  printf '  %sВозьми вертикальное или любое видео, где человек говорит в камеру, 15–60 секунд.%s\n' "$D" "$R"
-  read -r -p "  перетащи файл сюда (Enter — пропустить): " video
-  video="${video%\'}"; video="${video#\'}"; video="${video% }"
-fi
-if [ -n "$video" ]; then
-  [ -f "$video" ] || { echo "  нет файла $video"; exit 1; }
-  slug="demo-$(date +%m%d-%H%M)"
-  printf '  подготовка: вырезка человека, слова, паузы (1–3 мин)…\n'
-  "$MM" prep "$video" "$slug" --lang "$lang" --cut
-  "$MM" plan "$slug" --goal "личный бренд"
-  printf '  рендер…\n'
-  "$MM" render "$slug"
-  out="$WS/out/$slug.mp4"
-  ok "готово: $out"
-  [ $tty = 1 ] && command -v open >/dev/null && open "$out" || true
-else
-  ok "пропущено — первый ролик сделаем вместе с Claude: /max-motion + путь к видео"
-fi
-
-step "4/4  Как просить Claude"
+step "3/3  Как просить Claude"
 cat <<EOF
   ${B}/max-motion ~/Movies/raw.mov${R} смонтируй, цель — продать пробный урок родителям
   ${B}/max-motion${R} вот видео, сделай как для подкаста, спокойно, без лишних звуков
@@ -95,6 +71,6 @@ cat <<EOF
   Полная инструкция: ${B}$SKILL_DIR/docs/guide.html${R}
 EOF
 
-printf 'onboarded %s · brand %s · demo %s\n' "$(date +%Y-%m-%d)" "${brand:-keep}" "${video:-none}" > "$WS/.onboarded"
+printf 'onboarded %s · brand %s\n' "$(date +%Y-%m-%d)" "${brand:-keep}" > "$WS/.onboarded"
 [ $tty = 1 ] && [ $open_guide = 1 ] && command -v open >/dev/null && open "$SKILL_DIR/docs/guide.html" || true
 printf '\n%sГотово.%s\n' "$G" "$R"

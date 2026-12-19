@@ -13,7 +13,7 @@ On first use it installs what's missing — Homebrew `ffmpeg` + `whisper-cpp`, n
 `mm onboard --status` exits 1 when this person hasn't been onboarded. Then, before the first edit:
 1. Say in two lines what the skill does (raw talking-head video → reel with motion, captions, sounds, brand end card) and that setup takes 5–10 min once.
 2. Ask one question (AskUserQuestion): the brand — **Codify** (blue #180E85 + lime #B9E132, Codify logo on title cards and a 2.8 s logo end card), **own logo + colour** (ask for the file and a hex), or **no brand**.
-3. Run `mm onboard --brand codify|off` or `mm onboard --brand custom --accent #hex --logo <file>`; add `--video <file>` if they already sent a clip (renders a demo), `--no-open` always (Claude runs it without a terminal).
+3. Run `mm onboard --brand codify|off` or `mm onboard --brand custom --accent #hex --logo <file>`, `--no-open` always (Claude runs it without a terminal).
 4. Show the cheat sheet the command prints and point to `docs/guide.html` (the illustrated guide, also for handing the skill to someone).
 A person in a terminal can run `mm onboard` themselves — it asks the same things interactively.
 

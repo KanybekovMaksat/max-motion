@@ -13,7 +13,7 @@
 #   mm sfx [pack folder | Yandex Disk / Google Drive link]   build the sound library (public/sfx); no argument = the skill's sounds/pack
 #   mm music <slug> <track> [--start <sec>] [--volume 0.28] [--duck 0.12]   music bed, ducked under the voice
 #   mm brand [codify | off | custom --accent #hex --logo <file>]   brand colour + logo for every plan (title cards, end card)
-#   mm onboard                        first-run tour: checks the setup, picks the brand, renders a 10 s demo
+#   mm onboard                        first-run tour: checks the setup, picks the brand, prints the cheat sheet
 #   mm looks                          list looks
 #   mm studio                         open Remotion Studio
 #   mm home                           print the workspace path

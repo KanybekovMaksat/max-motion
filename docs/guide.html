@@ -59,11 +59,11 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--hi); outline-of
 .copy { position: absolute; top: 10px; right: 10px; font: 600 12px var(--sans); background: #241C7A; color: #fff; border: 0; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
 
 /* onboarding steps */
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .step { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
 .step .n { font: 800 28px var(--sans); color: var(--hi); line-height: 1; }
 .step p { font-size: 14px; color: var(--muted); }
-@media (max-width: 760px) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .steps { grid-template-columns: 1fr; } }
 
 /* brand */
@@ -127,7 +127,7 @@ td code { white-space: nowrap; }
   <div class="term"><button class="copy" type="button" id="copy-install">Копировать</button><pre id="install"><span class="c"># 1. скилл в Claude Code</span>
 git clone https://github.com/KanybekovMaksat/max-motion ~/.claude/skills/max-motion
 
-<span class="c"># 2. онбординг: поставит всё нужное, скачает звуки, спросит бренд, сделает демо</span>
+<span class="c"># 2. онбординг: поставит всё нужное, скачает звуки, спросит бренд</span>
 <span class="k">~/.claude/skills/max-motion/scripts/mm onboard</span></pre></div>
   <p class="muted">Первый запуск идёт 5–10 минут: ffmpeg, whisper, модель речи (~480 МБ) и два пакета звуков (~320 МБ). Потом всё мгновенно.</p>
 </section>
@@ -137,10 +137,9 @@ git clone https://github.com/KanybekovMaksat/max-motion ~/.claude/skills/max-mot
   <div class="steps">
     <div class="step"><span class="n">1</span><h3>Проверка</h3><p>Ставит недостающее, качает звуки, показывает, сколько их в библиотеке.</p></div>
     <div class="step"><span class="n">2</span><h3>Бренд</h3><p>Codify, свой логотип с цветом или без бренда.</p></div>
-    <div class="step"><span class="n">3</span><h3>Демо</h3><p>Перетащи своё видео, и через 2–4 минуты откроется готовый ролик.</p></div>
-    <div class="step"><span class="n">4</span><h3>Шпаргалка</h3><p>Как просить Claude и какие правки можно говорить словами.</p></div>
+    <div class="step"><span class="n">3</span><h3>Шпаргалка</h3><p>Как просить Claude и какие правки можно говорить словами.</p></div>
   </div>
-  <p class="muted">Можно без вопросов: <code>mm onboard --brand codify --video ~/Movies/raw.mov</code>. Если сразу написать Claude <code>/max-motion</code>, он сам проведёт онбординг при первом запуске.</p>
+  <p class="muted">Можно без вопросов: <code>mm onboard --brand codify</code>. Если сразу написать Claude <code>/max-motion</code>, он сам проведёт онбординг при первом запуске.</p>
 </section>
 
 <section>
