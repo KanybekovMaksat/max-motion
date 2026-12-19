@@ -301,7 +301,7 @@ export const ProEdit: React.FC<ProEditData> = ({ slug, safe, meta, edit, words, 
       </Sequence>
       {outroSvg && edit.outro ? (
         <Sequence from={main - OUTRO_LEAD}>
-          <Outro svg={outroSvg} accent={edit.accent} bg={edit.outro.bg} glow={edit.outro.glow} width={edit.outro.width} />
+          <Outro svg={outroSvg} accent={edit.outro.accent ?? edit.accent} bg={edit.outro.bg} glow={edit.outro.glow} width={edit.outro.width} />
         </Sequence>
       ) : null}
       <Grain />

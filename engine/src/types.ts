@@ -121,7 +121,8 @@ export type Edit = {
   // room: the background only (the person cutout stays as graded) — dim 0–1 darker, desat 0–1 greyer,
   // blur px; podcasts and interviews: the speaker pops off a busy studio
   // end card with the brand logo after the last word (svg in public/); the reel gets `dur` seconds longer
-  outro?: { logo: string; dur?: number; bg?: string; glow?: string; width?: number };
+  outro?: { logo: string; dur?: number; bg?: string; glow?: string; width?: number; accent?: string };
+  // outro.accent: colour of the glint and the line under the logo (default edit.accent; Codify = white)
   grade: { contrast: number; saturate: number; brightness: number; vignette: number; room?: { dim?: number; desat?: number; blur?: number } };
   fx: Fx[];
 };

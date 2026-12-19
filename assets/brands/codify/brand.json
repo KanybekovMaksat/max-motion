@@ -5,6 +5,13 @@
   "logo": "assets/codify-logo-white.svg",
   "logoColor": "assets/codify-logo.svg",
   "titleBg": "radial-gradient(ellipse 90% 60% at 50% 40%, #2A1FB0 0%, #180E85 45%, #0B0640 100%)",
-  "palette": { "blue": "#180E85", "white": "#FFFFFF", "lime": "#B9E132" },
-  "outro": { "dur": 2.8 }
+  "palette": {
+    "blue": "#180E85",
+    "white": "#FFFFFF",
+    "lime": "#B9E132"
+  },
+  "outro": {
+    "dur": 2.8,
+    "accent": "#FFFFFF"
+  }
 }

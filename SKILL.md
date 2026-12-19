@@ -19,7 +19,7 @@ A person in a terminal can run `mm onboard` themselves — it asks the same thin
 
 ## Brand
 
-`mm brand codify | off | custom --accent #hex --logo <file>` writes `~/max-motion/public/brand.json`; every `mm plan` then takes the accent, the logo (small on title cards) and, when `"outro"` is set, adds `edit.outro` = the logo end card (`{ logo, dur 2.8, bg?, glow?, width? }`, engine `src/outro.tsx`). Presets live in `assets/brands/<name>/` (brand.json + logos; Codify's logo is codifylab.com/codify-logo.svg, white version for dark cards). `mm plan … --no-outro` skips the end card for one reel. Codify rules: no lime on white, parent-facing text says «IT-школа Codify».
+`mm brand codify | off | custom --accent #hex --logo <file>` writes `~/max-motion/public/brand.json`; every `mm plan` then takes the accent, the logo (small on title cards) and, when `"outro"` is set, adds `edit.outro` = the logo end card (`{ logo, dur 2.8, bg?, glow?, width?, accent? }`; Codify: white logo on blue, glint + line white (`accent: "#FFFFFF"`), no lime at the end, engine `src/outro.tsx`). Presets live in `assets/brands/<name>/` (brand.json + logos; Codify's logo is codifylab.com/codify-logo.svg, white version for dark cards). `mm plan … --no-outro` skips the end card for one reel. Codify rules: no lime on white, parent-facing text says «IT-школа Codify».
 
 Read before directing an edit:
 - [references/direction.md](references/direction.md) — how to pick the look, captions, colours and motion for the goal and content. **Always.**
