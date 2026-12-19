@@ -129,7 +129,7 @@ git clone https://github.com/KanybekovMaksat/max-motion ~/.claude/skills/max-mot
 
 <span class="c"># 2. онбординг: поставит всё нужное, скачает звуки, спросит бренд</span>
 <span class="k">~/.claude/skills/max-motion/scripts/mm onboard</span></pre></div>
-  <p class="muted">Первый запуск идёт 5–10 минут: ffmpeg, whisper, модель речи (~480 МБ) и два пакета звуков (~320 МБ). Потом всё мгновенно.</p>
+  <p class="muted">Первый запуск идёт 5–10 минут: ffmpeg, whisper, модель речи (~480 МБ) и пакет звуков (~250 МБ). Потом всё мгновенно.</p>
 </section>
 
 <section>
@@ -167,9 +167,9 @@ git clone https://github.com/KanybekovMaksat/max-motion ~/.claude/skills/max-mot
 <section>
   <h2>Звуки</h2>
   <div class="stats">
-    <div><b>4 214</b><span>звуков в библиотеке</span></div>
+    <div><b>4 100</b><span>звуков в библиотеке</span></div>
     <div><b>71</b><span>именованных, эффекты ставят их сами</span></div>
-    <div><b>2</b><span>пакета: Premium + Google Drive</span></div>
+    <div><b>36</b><span>папок: от whoosh до sci-fi</span></div>
   </div>
   <p class="muted">Звуки не лежат в git: при первом запуске <code>mm doctor</code> скачивает пакеты по ссылкам из <code>sounds/sources.json</code>, обрезает каждый звук до сути и выравнивает громкость. Новый пакет: добавь публичную ссылку Яндекс Диска или Google Drive в этот файл.</p>
   <h3>Новое из Google Drive: набор, которым пользуются моушн-дизайнеры</h3>

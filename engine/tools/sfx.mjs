@@ -92,6 +92,60 @@ export const SOUNDS = {
   "beatbox-click": { file: "Beatbox click — wyx.motion.mp3" },
 };
 
+// a stand-in from the public Google Drive pack for every named sound of the private Premium pack,
+// so the effects keep their sounds for people who only have the Drive pack
+export const ALT = {
+  "whoosh-1": "fast_woosh_1.mp3",
+  "whoosh-2": "ES_Whoosh_Transition_1_-_SFX_Producer.mp3",
+  "whoosh-3": "clean-fast-swooshaiff-14784.mp3",
+  "whoosh-4": "fast_woosh_2.mp3",
+  "whoosh-big": "Cinematic Whoosh.mp3",
+  "whoosh-long": "Deep_Woosh.wav",
+  "whoosh-click": "ES_Whip_Whoosh_Swoosh_1_-_SFX_Producer.mp3",
+  "whoosh-camera": "Camera_Whoosh_01.mp3",
+  "whoosh-sharp": "ES_Whip_Whoosh_5_-_SFX_Producer.mp3",
+  "whoosh-chimes": "MagicSpellWhoosh_SEU03.28.mp3",
+  "riser-short": "Sharp Riser.wav",
+  "riser": "Riser 1.wav",
+  "riser-metal": "Glass Riser.wav",
+  "impact-1": "Impact, Sub, Drop.wav",
+  "impact-2": "Impact, Wobbler, Sub, Drop.wav",
+  "impact-bell": "MMFX_CHIME HIT BELL_WT01.27.mp3",
+  "hit-1": "punch_01.mp3",
+  "hit-2": "punch_02.mp3",
+  "hit-3": "punch_03.mp3",
+  "hit-4": "punch_04.mp3",
+  "click-1": "Mouse_Click_01.wav",
+  "click-2": "Mouse_Click_02.wav",
+  "click-3": "Mouse_Click_03.wav",
+  "click-crispy": "Mechanical_Keyboard_Click_03.wav",
+  "beep-1": "CommunicatorBeep_S011SF.192.mp3",
+  "beep-2": "CommunicationPing_S011SF.186.mp3",
+  "beep-3": "MMFX_SYNTH BLIP WARM_SB01.508.mp3",
+  "ui-1": "Granular, Button, Select (17).wav",
+  "ui-2": "Granular, Button, Select (22).wav",
+  "ui-3": "Granular, Button, Select (33).wav",
+  "ui-4": "Granular, Button, Select (34).wav",
+  "build-1": "Granular Combo (35).wav",
+  "build-2": "Granular combo — wyx.motion.mp3",
+  "pop-1": "MouthPop_AP1.1188.mp3",
+  "pop-2": "BubbleBlip_SEU02.7.mp3",
+  "pop-3": "MouthPop_AP1.1189.mp3",
+  "pop-4": "BubblesBlips_SEU02.8.mp3",
+  "notify": "ChimeNotification_SEU01.13.mp3",
+  "type": "PcKeyboard_S08TE.962.mp3",
+  "counter": "Sliding Count Audio Extracted.wav",
+  "toggle": "BreakerSwitchOn_BWU.44.mp3",
+  "zoom": "CameraWind_BWU.456.mp3",
+  "transform-1": "Granular, Transform, Move, Splash (52).wav",
+  "transform-2": "Granular, Transform, Move, Splash  (38).wav",
+  "rubber": "Granular, Transform, Move, Splash — wyx.motion.mp3",
+  "blur-out": "ES_Whoosh_Reverse_3_-_SFX_Producer.mp3",
+  "hud": "CommunicationGlitch_S011SF.178.mp3",
+  "tech": "SciFiButtonSwitch_S08SF.203.mp3",
+  "success": "Quick Win Video Game Notification.wav"
+};
+
 const TR = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
 // "Импакт (колокольчик).wav" → "impakt-kolokolchik"
 export const slugOf = (name) =>
@@ -226,7 +280,8 @@ async function main() {
   const index = {};
   for (const [name, s] of Object.entries(SOUNDS)) {
     // macOS / Yandex names may come decomposed ("й" = "и" + breve), compare in NFC
-    const file = files.find((f) => path.basename(f).normalize("NFC") === s.file.normalize("NFC"));
+    const find = (n) => n && files.find((f) => path.basename(f).normalize("NFC") === n.normalize("NFC"));
+    const file = find(s.file) ?? find(ALT[name]);
     if (!file) {
       console.warn(`  skip ${name}: "${s.file}" not in the pack`);
       continue;

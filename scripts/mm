@@ -58,12 +58,14 @@ setup() {
   fi
   # sound packs from sounds/sources.json (public Yandex Disk / Google Drive links): each one downloaded once
   local pack="$SKILL_DIR/sounds/pack" idx="$WS/public/sfx/index.json"
-  if [ -s "$SKILL_DIR/sounds/sources.json" ]; then
+  # (+ private ones from sounds/sources.local.json, not in git)
+  local srcs=(); for f in "$SKILL_DIR/sounds/sources.json" "$SKILL_DIR/sounds/sources.local.json"; do [ -s "$f" ] && srcs+=("$f"); done
+  if [ ${#srcs[@]} -gt 0 ]; then
     while IFS=$'\t' read -r dir link; do
       [ -n "$dir" ] && [ ! -d "$pack/$dir" ] || continue
       say "downloading sound pack '$dir' (once, a few minutes)…"
       (cd "$WS" && node tools/sfx.mjs fetch "$link" "$pack/$dir.part" >&2) && mv "$pack/$dir.part" "$pack/$dir" || say "pack '$dir' failed — rerun mm doctor later"
-    done < <(node -e 'for (const p of require(process.argv[1]).packs) console.log(p.dir + "\t" + p.link)' "$SKILL_DIR/sounds/sources.json")
+    done < <(node -e 'for (const f of process.argv.slice(1)) for (const p of require(f).packs) console.log(p.dir + "\t" + p.link)' "${srcs[@]}")
   fi
   # sound library: rebuilt from the skill's packs when it's missing or a pack changed
   if [ -d "$pack" ] && { [ ! -s "$idx" ] || [ -n "$(find "$pack" "$WS/tools/sfx.mjs" -newer "$idx" -print -quit)" ]; }; then

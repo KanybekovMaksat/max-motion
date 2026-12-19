@@ -20,7 +20,7 @@ Or just write `/max-motion` in Claude Code: on the first run Claude does the sam
 
 **Инструкция с картинками: [docs/guide.html](docs/guide.html)** (открой в браузере).
 
-The first run installs the rest by itself (5–10 min): `ffmpeg` and `whisper-cpp` via Homebrew, node packages, the Apple Vision cutout tool, the whisper model (~480 MB), the sound packs from `sounds/sources.json` (~320 MB, ~4200 sounds). Workspace: `~/max-motion` (set `MAX_MOTION_HOME` to change).
+The first run installs the rest by itself (5–10 min): `ffmpeg` and `whisper-cpp` via Homebrew, node packages, the Apple Vision cutout tool, the whisper model (~480 MB), the sound packs from `sounds/sources.json` (~250 MB, ~4100 sounds). Workspace: `~/max-motion` (set `MAX_MOTION_HOME` to change).
 
 Requirements: **macOS** (the person cutout uses Apple Vision), Homebrew, Node 18+, Xcode command line tools (`xcode-select --install`).
 
